@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,minimum-scale=1.0,user-scalable=no,viewport-fit=cover">
+<title>辽宁国潮 · 山海东方的美学复兴</title>
+<style>
+:root {
+  --red:#B91C1C; --red-dark:#7F1D1D; --gold:#C8A44E; --gold-light:#E8D5A3;
+  --ink:#1A1A1A; --paper:#F5F0E8; --paper-dark:#E8E0D5; --indigo:#1B3A5C;
+  --white:#FFF; --text:#2D2D2D; --text-light:#6B6B6B;
+}
+
+*{margin:0;padding:0;box-sizing:border-box;}
+html,body{width:100%;height:100%;overflow:hidden;font-family:"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif;-webkit-tap-highlight-color:transparent;-webkit-font-smoothing:antialiased;background:#000;}
+
+/* ===== Loading Screen ===== */
+#loadingScreen{position:fixed;inset:0;z-index:9999;background:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity 0.5s;}
+#loadingScreen.hide{opacity:0;pointer-events:none;}
+#loadingScreen .loader-icon{font-size:60px;animation:pulse 1.2s ease-in-out infinite;}
+#loadingScreen .loader-title{color:var(--gold);font-family:"STKaiti","KaiTi",serif;font-size:24px;margin-top:16px;letter-spacing:4px;}
+#loadingScreen .loader-bar-wrap{width:200px;height:4px;background:rgba(255,255,255,0.1);border-radius:2px;margin-top:24px;overflow:hidden;}
+#loadingScreen .loader-bar{height:100%;background:var(--gold);border-radius:2px;width:0%;transition:width 0.3s;}
+#loadingScreen .loader-hint{color:rgba(255,255,255,0.3);font-size:12px;margin-top:12px;}
+@keyframes pulse{0%,100%{transform:scale(1);}50%{transform:scale(1.12);}}
+
+/* ===== App Container ===== */
+#app{width:100%;height:100%;position:relative;overflow:hidden;background:var(--ink);}
+/* On desktop: show as phone frame */
+@media(min-width:500px){
+  body{display:flex;align-items:center;justify-content:center;background:#1a1a1a;}
+  #app{width:390px;height:844px;max-height:95vh;border-radius:32px;box-shadow:0 0 0 4px #333,0 0 0 8px #1a1a1a,0 20px 60px rgba(0,0,0,0.5);}
+}
+
+/* ===== Pages Container ===== */
+#pagesContainer{width:100%;height:100%;position:relative;}
+.page{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:40px 20px;transition:transform 0.45s cubic-bezier(0.25,0.46,0.45,0.94),opacity 0.35s ease;will-change:transform,opacity;}
+.page.current{transform:translateY(0);opacity:1;z-index:10;}
+.page.above{transform:translateY(-100%);opacity:0;z-index:5;}
+.page.below{transform:translateY(100%);opacity:0;z-index:5;}
+.page.hidden{transform:translateY(0);opacity:0;z-index:1;pointer-events:none;}
+
+/* Page background variants */
+.bg-paper{background:var(--paper);}
+.bg-red{background:linear-gradient(180deg,var(--red) 0%,var(--red-dark) 100%);}
+.bg-ink{background:var(--ink);}
+.bg-indigo{background:linear-gradient(180deg,var(--indigo) 0%,#0F2240 100%);}
+.bg-gradient-paper{background:linear-gradient(180deg,var(--paper) 0%,var(--paper-dark) 100%);}
+
+/* ===== Top Bar (music + logo) ===== */
+.top-bar{position:fixed;top:0;left:0;right:0;z-index:100;display:flex;justify-content:space-between;align-items:center;padding:12px 16px;padding-top:max(12px,env(safe-area-inset-top));pointer-events:none;}
+.top-bar>*{pointer-events:auto;}
+.music-btn{width:36px;height:36px;border-radius:50%;background:rgba(0,0,0,0.25);backdrop-filter:blur(10px);border:none;color:#fff;font-size:16px;display:flex;align-items:center;justify-content:center;cursor:pointer;}
+.music-btn.on{background:rgba(200,164,78,0.35);}
+.page-num{font-size:13px;color:rgba(255,255,255,0.4);font-weight:600;}
+
+/* ===== Bottom Nav ===== */
+.bottom-nav{position:fixed;bottom:0;left:0;right:0;z-index:100;display:flex;justify-content:center;align-items:center;gap:10px;padding:16px;padding-bottom:max(16px,env(safe-area-inset-bottom));}
+.bottom-nav .dot{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,0.3);transition:all 0.3s;cursor:pointer;}
+.bottom-nav .dot.active{background:var(--gold);width:24px;border-radius:4px;}
+.bottom-nav .swipe-hint{font-size:11px;color:rgba(255,255,255,0.25);position:absolute;bottom:4px;}
+
+/* ===== Typography ===== */
+.serif{font-family:"Noto Serif SC","STSong","SimSun",serif;}
+.title-xl{font-size:clamp(30px,8vw,42px);font-weight:900;line-height:1.2;}
+.title-lg{font-size:clamp(24px,6vw,34px);font-weight:800;line-height:1.3;}
+.title-md{font-size:clamp(20px,5vw,26px);font-weight:700;}
+.body-text{font-size:clamp(14px,3.5vw,16px);line-height:1.8;color:var(--text-light);}
+.text-gold{color:var(--gold);}
+.text-red{color:var(--red);}
+.text-white{color:var(--white);}
+.text-center{text-align:center;}
+.mt-8{margin-top:8px;}.mt-12{margin-top:12px;}.mt-16{margin-top:16px;}.mt-20{margin-top:20px;}.mt-24{margin-top:24px;}
+
+/* ===== Decorative ===== */
+.seal{display:inline-block;border:2px solid var(--red);color:var(--red);padding:3px 8px;font-size:12px;font-weight:bold;letter-spacing:2px;transform:rotate(-5deg);font-family:"STKaiti","KaiTi",serif;}
+.seal-gold{border-color:var(--gold);color:var(--gold);}
+.gold-line{width:50px;height:2px;background:var(--gold);margin:12px auto;border-radius:1px;}
+.cloud{position:absolute;font-size:160px;color:var(--gold);opacity:0.04;pointer-events:none;user-select:none;font-family:"STKaiti","KaiTi",serif;}
+
+/* ===== Cards ===== */
+.card{background:var(--white);border-radius:14px;padding:18px;box-shadow:0 2px 16px rgba(0,0,0,0.05);width:100%;}
+.card-dark{background:rgba(255,255,255,0.07);border:1px solid rgba(255,255,255,0.1);}
+.card-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%;}
+.card-sm{border-radius:12px;padding:14px 12px;text-align:center;}
+.card-sm .icon{font-size:32px;margin-bottom:4px;}
+.card-sm .label{font-size:13px;font-weight:700;}
+.card-sm .desc{font-size:11px;color:var(--text-light);margin-top:2px;}
+
+/* ===== TOC Grid ===== */
+.toc-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%;}
+.toc-item{border-radius:14px;padding:18px 14px;cursor:pointer;transition:all 0.2s;border:1px solid rgba(255,255,255,0.12);background:rgba(255,255,255,0.05);}
+.toc-item:active{background:rgba(200,164,78,0.15);border-color:var(--gold);}
+.toc-item .num{font-size:26px;font-weight:900;color:var(--gold);}
+.toc-item .label{font-size:14px;font-weight:600;color:var(--white);margin-top:2px;}
+
+/* ===== Long Image ===== */
+.long-img-wrap{width:100%;border-radius:14px;overflow:hidden;box-shadow:0 4px 20px rgba(0,0,0,0.1);}
+.long-img-wrap img,.long-img-wrap svg{width:100%;display:block;}
+
+/* ===== Vote ===== */
+.vote-wrap{width:100%;margin-top:16px;}
+.vote-opt{background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.15);border-radius:14px;padding:14px 16px;margin-bottom:8px;cursor:pointer;display:flex;align-items:center;gap:12px;position:relative;overflow:hidden;transition:all 0.2s;}
+.vote-opt:active{transform:scale(0.97);}
+.vote-opt.picked{border-color:var(--gold);background:rgba(200,164,78,0.12);}
+.vote-bar{position:absolute;left:0;top:0;height:100%;background:rgba(200,164,78,0.15);border-radius:14px;transition:width 0.8s ease-out;}
+.vote-opt .v-icon{font-size:26px;position:relative;z-index:1;}
+.vote-opt .v-text{flex:1;font-size:14px;font-weight:600;color:var(--white);position:relative;z-index:1;}
+.vote-opt .v-pct{font-size:18px;font-weight:900;color:var(--gold);position:relative;z-index:1;}
+
+/* ===== Person Card ===== */
+.person-card{display:flex;align-items:center;gap:14px;background:var(--white);border-radius:14px;padding:16px;width:100%;box-shadow:0 2px 12px rgba(0,0,0,0.04);}
+.person-card .avatar{width:56px;height:56px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:28px;flex-shrink:0;}
+.person-card .info h4{font-size:15px;margin-bottom:2px;}
+.person-card .info p{font-size:12px;color:var(--text-light);line-height:1.5;}
+
+/* ===== Btn ===== */
+.btn{display:inline-block;padding:10px 22px;border-radius:24px;font-size:14px;cursor:pointer;border:none;transition:all 0.2s;}
+.btn-outline{background:transparent;border:1px solid var(--gold);color:var(--gold);}
+.btn-outline:active{background:rgba(200,164,78,0.15);}
+.btn-ghost{background:transparent;border:1px solid rgba(255,255,255,0.25);color:rgba(255,255,255,0.5);}
+
+/* ===== Swipe hint arrows ===== */
+.swipe-arrow{position:absolute;bottom:80px;left:50%;transform:translateX(-50%);animation:swipeHint 1.8s ease-in-out infinite;}
+.swipe-arrow svg{width:24px;height:24px;stroke:rgba(255,255,255,0.4);}
+@keyframes swipeHint{0%,100%{opacity:0.3;transform:translateX(-50%) translateY(0);}50%{opacity:1;transform:translateX(-50%) translateY(10px);}}
+
+/* ===== Fade animations ===== */
+.fade-up{opacity:0;transform:translateY(24px);transition:all 0.5s ease-out;}
+.page.current .fade-up{opacity:1;transform:translateY(0);}
+.d1{transition-delay:0.08s;}.d2{transition-delay:0.16s;}.d3{transition-delay:0.24s;}.d4{transition-delay:0.32s;}.d5{transition-delay:0.40s;}
+</style>
+</head>
+<body>
+
+<!-- Loading Screen -->
+<div id="loadingScreen">
+  <div class="loader-icon">🏮</div>
+  <div class="loader-title">辽宁国潮</div>
+  <div class="loader-bar-wrap"><div class="loader-bar" id="loaderBar"></div></div>
+  <div class="loader-hint" id="loaderHint">正在加载...</div>
+</div>
+
+<!-- APP -->
+<div id="app">
+
+<!-- Top Bar -->
+<div class="top-bar">
+  <button class="music-btn on" id="musicBtn" onclick="toggleMusic()">🎵</button>
+  <span class="page-num" id="pageNum">1/12</span>
+</div>
+
+<!-- Pages Container -->
+<div id="pagesContainer">
+
+<!-- ===== P01: COVER ===== -->
+<div class="page bg-red current" data-i="0">
+  <div class="cloud" style="top:8%;right:-20%;">雲</div>
+  <div class="cloud" style="bottom:6%;left:-20%;">山</div>
+  <div class="text-center fade-up">
+    <span class="seal seal-gold" style="font-size:13px;">辽宁</span>
+    <h1 class="serif title-xl text-white mt-16">山海之间的<br>东方美学</h1>
+    <div class="gold-line"></div>
+    <p class="text-white mt-8" style="opacity:0.6;font-size:15px;">辽宁国潮 · 传统与未来的诗意对话</p>
+  </div>
+  <div class="swipe-arrow fade-up d3"><svg viewBox="0 0 24 24" fill="none"><path d="M6 9l6 6 6-6" stroke-width="2.5" stroke-linecap="round"/></svg></div>
+</div>
+
+<!-- ===== P02: TOC ===== -->
+<div class="page bg-ink" data-i="1">
+  <div class="text-center fade-up"><h2 class="serif title-lg text-gold">目 录</h2><div class="gold-line"></div><p style="color:rgba(255,255,255,0.4);font-size:14px;">辽宁国潮 · 十篇章</p></div>
+  <div class="toc-grid mt-16 fade-up d1">
+    <div class="toc-item" onclick="goTo(2)"><div class="num">壹</div><div class="label">何为辽宁国潮</div></div>
+    <div class="toc-item" onclick="goTo(3)"><div class="num">贰</div><div class="label">山海长卷</div></div>
+    <div class="toc-item" onclick="goTo(4)"><div class="num">叁</div><div class="label">非遗瑰宝</div></div>
+    <div class="toc-item" onclick="goTo(5)"><div class="num">肆</div><div class="label">舌尖辽宁</div></div>
+    <div class="toc-item" onclick="goTo(6)"><div class="num">伍</div><div class="label">国潮新生</div></div>
+    <div class="toc-item" onclick="goTo(7)"><div class="num">陆</div><div class="label">城市印记</div></div>
+    <div class="toc-item" onclick="goTo(8)"><div class="num">柒</div><div class="label">人物故事</div></div>
+    <div class="toc-item" onclick="goTo(9)"><div class="num">捌</div><div class="label">文创辽宁</div></div>
+    <div class="toc-item" onclick="goTo(10)"><div class="num">玖</div><div class="label">互动投票</div></div>
+    <div class="toc-item" onclick="goTo(11)"><div class="num">尾</div><div class="label">辽宁欢迎你</div></div>
+  </div>
+</div>
+
+<!-- ===== P03: 何为辽宁国潮 ===== -->
+<div class="page bg-paper" data-i="2">
+  <div class="text-center fade-up"><span class="seal">壹</span><h2 class="serif title-lg mt-12">何为<span class="text-red">辽宁国潮</span></h2><div class="gold-line"></div></div>
+  <p class="body-text fade-up d1 mt-12" style="max-width:320px;">辽宁，东北之南，渤海之滨。中国工业摇篮、满清文化故里、东北亚海洋门户。76项国家级非遗深植于此。</p>
+  <p class="body-text fade-up d2 mt-8" style="max-width:320px;"><strong>辽宁国潮</strong>——是红墙金瓦的故宫遗韵，是岫岩玉雕中的匠心传承，是锦州烧烤升腾的人间烟火，更是老工业基地在新时代的文化自信。</p>
+  <div class="card-row mt-16 fade-up d3" style="max-width:320px;">
+    <div class="card-sm" style="background:var(--white);"><div class="icon">🏭</div><div class="label">工业摇篮</div></div>
+    <div class="card-sm" style="background:var(--white);"><div class="icon">🏯</div><div class="label">满清故里</div></div>
+    <div class="card-sm" style="background:var(--white);"><div class="icon">🌊</div><div class="label">海洋门户</div></div>
+    <div class="card-sm" style="background:var(--white);"><div class="icon">🎨</div><div class="label">非遗大省</div></div>
+  </div>
+</div>
+
+<!-- ===== P04: 山海长卷 ===== -->
+<div class="page bg-gradient-paper" data-i="3">
+  <div class="text-center fade-up"><span class="seal">贰</span><h2 class="serif title-lg mt-12">山海<span class="text-red">长卷</span></h2><div class="gold-line"></div><p class="body-text">从鸭绿江口到山海关外</p></div>
+  <div class="long-img-wrap mt-12 fade-up d1" style="max-width:340px;">
+    <svg viewBox="0 0 400 520" xmlns="http://www.w3.org/2000/svg">
+      <defs><linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#1B3A5C"/><stop offset="65%" stop-color="#E8D5A3"/><stop offset="100%" stop-color="#C8A44E"/></linearGradient></defs>
+      <rect width="400" height="520" fill="url(#sk)"/>
+      <path d="M0,320 L50,190 L110,260 L170,150 L240,280 L310,170 L400,240 L400,380 L0,380Z" fill="#2D4A3E" opacity="0.6"/>
+      <path d="M0,350 L70,260 L140,330 L210,230 L290,340 L400,280 L400,420 L0,420Z" fill="#1B3A5C" opacity="0.75"/>
+      <rect y="400" width="400" height="120" fill="#0F766E"/>
+      <path d="M0,420 Q50,412 100,420 Q150,428 200,420 Q250,412 300,420 Q350,428 400,420" fill="none" stroke="#5EEAD4" stroke-width="1" opacity="0.4"/>
+      <path d="M270,290 L280,280 L290,285 L300,275 L310,280 L320,270 L330,280 L340,275 L350,265 L360,275 L400,260" fill="none" stroke="#C8A44E" stroke-width="2.5"/>
+      <rect x="280" y="260" width="18" height="28" fill="#C8A44E" opacity="0.5"/>
+      <text x="45" y="170" font-family="STKaiti,KaiTi,serif" font-size="13" fill="#C8A44E">千山</text>
+      <text x="300" y="250" font-family="STKaiti,KaiTi,serif" font-size="13" fill="#C8A44E">山海关</text>
+      <text x="155" y="405" font-family="STKaiti,KaiTi,serif" font-size="15" fill="#C8A44E">辽东湾</text>
+      <g transform="translate(110,340)"><line x1="0" y1="0" x2="0" y2="18" stroke="#FFF" stroke-width="1.5"/><line x1="0" y1="18" x2="-7" y2="26" stroke="#FFF" stroke-width="1"/><line x1="0" y1="18" x2="7" y2="26" stroke="#FFF" stroke-width="1"/><circle cx="2" cy="0" r="3" fill="#FFF"/><circle cx="5" cy="-1" r="2" fill="#B91C1C"/></g>
+      <rect y="440" width="400" height="80" fill="#1A1A1A" opacity="0.65"/>
+      <text x="200" y="472" text-anchor="middle" font-family="STKaiti,KaiTi,serif" font-size="19" fill="#C8A44E">山海有情 · 天辽地宁</text>
+      <text x="200" y="498" text-anchor="middle" font-family="sans-serif" font-size="10" fill="#E8D5A3" opacity="0.6">从千山到渤海 从鸭绿江到山海关</text>
+    </svg>
+  </div>
+  <p class="body-text text-center fade-up d2 mt-8" style="font-size:12px;color:var(--text-light);">△ 辽宁山海画卷 · 原创矢量长图</p>
+</div>
+
+<!-- ===== P05: 非遗瑰宝 ===== -->
+<div class="page bg-paper" data-i="4">
+  <div class="text-center fade-up"><span class="seal">叁</span><h2 class="serif title-lg mt-12">非遗<span class="text-red">瑰宝</span></h2><div class="gold-line"></div><p class="body-text">辽宁国家级非遗 76 项</p></div>
+  <div class="card-row mt-14 fade-up d1" style="max-width:340px;">
+    <div class="card-sm" style="background:var(--white);"><div class="icon">🧵</div><div class="label">满族刺绣</div><div class="desc">锦州·国家级非遗<br>一针一线绣出满族史诗</div></div>
+    <div class="card-sm" style="background:var(--white);"><div class="icon">💎</div><div class="label">岫岩玉雕</div><div class="desc">鞍山·国家级非遗<br>中国四大名玉之一</div></div>
+    <div class="card-sm" style="background:var(--white);"><div class="icon">🎭</div><div class="label">辽南皮影</div><div class="desc">大连·世界级非遗<br>光影中的千年故事</div></div>
+    <div class="card-sm" style="background:var(--white);"><div class="icon">🪨</div><div class="label">抚顺煤精</div><div class="desc">抚顺·国家级非遗<br>亿万年前的黑色琥珀</div></div>
+  </div>
+  <p class="text-red fade-up d3 mt-12 text-center" style="font-size:13px;">当古老技艺遇见国潮设计，非遗正在年轻化</p>
+</div>
+
+<!-- ===== P06: 舌尖辽宁 ===== -->
+<div class="page bg-ink" data-i="5">
+  <div class="text-center fade-up"><span class="seal seal-gold">肆</span><h2 class="serif title-lg text-gold mt-12">舌尖上的<span class="text-white">辽宁</span></h2><div class="gold-line"></div><p class="text-white" style="opacity:0.5;font-size:14px;">国潮从味蕾开始</p></div>
+  <div class="card-row mt-14 fade-up d1" style="max-width:340px;">
+    <div class="card-sm card-dark"><div class="icon">🥩</div><div class="label" style="color:var(--white);">锅包肉</div><div class="desc" style="color:rgba(255,255,255,0.4);">沈阳·百年经典<br>辽宁第一名片</div></div>
+    <div class="card-sm card-dark"><div class="icon">🍗</div><div class="label" style="color:var(--white);">沈阳鸡架</div><div class="desc" style="color:rgba(255,255,255,0.4);">市井烟火气<br>没有一只鸡能走出沈阳</div></div>
+    <div class="card-sm card-dark"><div class="icon">🦐</div><div class="label" style="color:var(--white);">大连海鲜</div><div class="desc" style="color:rgba(255,255,255,0.4);">黄海味道<br>北纬39°的鲜美</div></div>
+    <div class="card-sm card-dark"><div class="icon">🍢</div><div class="label" style="color:var(--white);">锦州烧烤</div><div class="desc" style="color:rgba(255,255,255,0.4);">万物皆可烤<br>东北烧烤之都</div></div>
+  </div>
+</div>
+
+<!-- ===== P07: 国潮新生 ===== -->
+<div class="page bg-paper" data-i="6">
+  <div class="text-center fade-up"><span class="seal">伍</span><h2 class="serif title-lg mt-12">国潮<span class="text-red">新生</span></h2><div class="gold-line"></div><p class="body-text">辽宁老字号 × 新时代设计</p></div>
+  <div class="card fade-up d1 mt-14 text-center" style="max-width:320px;">
+    <div style="font-size:44px;">🏯</div>
+    <h3 style="font-size:18px;margin-top:6px;">沈阳故宫 × 国潮文创</h3>
+    <p style="font-size:13px;color:var(--text-light);margin-top:4px;">大政殿雪糕 · 八旗盲盒 · 琉璃兽丝巾 · 红墙咖啡</p>
+  </div>
+  <div class="card-row mt-10 fade-up d2" style="max-width:320px;">
+    <div class="card-sm" style="background:var(--white);"><div class="icon">🍺</div><div class="label">雪花啤酒</div><div class="desc">国潮限定罐</div></div>
+    <div class="card-sm" style="background:var(--white);"><div class="icon">🧥</div><div class="label">瑞蚨祥</div><div class="desc">满绣国风系列</div></div>
+    <div class="card-sm" style="background:var(--white);"><div class="icon">⌚</div><div class="label">孔雀表业</div><div class="desc">东方美学腕表</div></div>
+    <div class="card-sm" style="background:var(--white);"><div class="icon">📦</div><div class="label">辽博</div><div class="desc">文物国潮IP</div></div>
+  </div>
+</div>
+
+<!-- ===== P08: 城市印记 ===== -->
+<div class="page bg-indigo" data-i="7">
+  <div class="text-center fade-up"><span class="seal seal-gold">陆</span><h2 class="serif title-lg text-gold mt-12">城市<span class="text-white">印记</span></h2><div class="gold-line"></div></div>
+  <div class="card-row mt-14 fade-up d1" style="max-width:340px;">
+    <div class="card-sm card-dark"><div class="icon">🏰</div><div class="label" style="color:var(--white);">沈阳故宫</div><div class="desc" style="color:rgba(255,255,255,0.4);">红墙黄瓦<br>关外第一宫</div></div>
+    <div class="card-sm card-dark"><div class="icon">🚃</div><div class="label" style="color:var(--white);">大连电车</div><div class="desc" style="color:rgba(255,255,255,0.4);">百年叮当<br>流动的城市记忆</div></div>
+    <div class="card-sm card-dark"><div class="icon">🏗️</div><div class="label" style="color:var(--white);">鞍钢博物馆</div><div class="desc" style="color:rgba(255,255,255,0.4);">共和国长子<br>工业遗产国潮</div></div>
+    <div class="card-sm card-dark"><div class="icon">🌉</div><div class="label" style="color:var(--white);">鸭绿江断桥</div><div class="desc" style="color:rgba(255,255,255,0.4);">丹东地标<br>历史的见证</div></div>
+  </div>
+</div>
+
+<!-- ===== P09: 人物故事 ===== -->
+<div class="page bg-paper" data-i="8">
+  <div class="text-center fade-up"><span class="seal">柒</span><h2 class="serif title-lg mt-12">国潮<span class="text-red">人物</span></h2><div class="gold-line"></div><p class="body-text">他们让辽宁文化潮起来</p></div>
+  <div class="person-card fade-up d1 mt-14" style="max-width:330px;">
+    <div class="avatar" style="background:var(--red);">👨‍🎨</div>
+    <div class="info"><h4>满绣传承人 · 张老师</h4><p>锦州满族民间刺绣代表性传承人，将传统满绣纹样融入现代服饰，作品登上国际时装周。</p></div>
+  </div>
+  <div class="person-card fade-up d2 mt-8" style="max-width:330px;">
+    <div class="avatar" style="background:var(--indigo);">📷</div>
+    <div class="info"><h4>城市记录者 · 小李</h4><p>95后独立摄影师，记录沈阳铁西老工业区新生，《钢铁花开》系列播放量破亿。</p></div>
+  </div>
+  <div class="person-card fade-up d3 mt-8" style="max-width:330px;">
+    <div class="avatar" style="background:var(--gold);">🎵</div>
+    <div class="info"><h4>国风音乐人 · 阿辽</h4><p>大连音乐人，辽南皮影戏腔×电子乐融合，专辑《山海辞》获网易云年度推荐。</p></div>
+  </div>
+</div>
+
+<!-- ===== P10: 文创辽宁 ===== -->
+<div class="page bg-gradient-paper" data-i="9">
+  <div class="text-center fade-up"><span class="seal">捌</span><h2 class="serif title-lg mt-12">文创<span class="text-red">辽宁</span></h2><div class="gold-line"></div><p class="body-text">把辽宁文化带回家</p></div>
+  <div class="long-img-wrap mt-12 fade-up d1" style="max-width:340px;">
+    <svg viewBox="0 0 340 420" xmlns="http://www.w3.org/2000/svg">
+      <rect width="340" height="420" fill="#F5F0E8"/>
+      <rect x="14" y="14" width="150" height="190" rx="10" fill="#FFF" filter="drop-shadow(0 3px 10px rgba(0,0,0,0.06))"/>
+      <rect x="28" y="28" width="122" height="120" rx="6" fill="#B91C1C" opacity="0.08"/><text x="89" y="95" text-anchor="middle" font-size="42">🏺</text>
+      <text x="89" y="146" text-anchor="middle" font-size="12" font-weight="700">故宫联名陶瓷杯</text><text x="89" y="188" text-anchor="middle" font-size="14" font-weight="900" fill="#B91C1C">¥ 89</text>
+      <rect x="176" y="14" width="150" height="190" rx="10" fill="#FFF" filter="drop-shadow(0 3px 10px rgba(0,0,0,0.06))"/>
+      <rect x="190" y="28" width="122" height="120" rx="6" fill="#C8A44E" opacity="0.08"/><text x="251" y="95" text-anchor="middle" font-size="42">🧣</text>
+      <text x="251" y="146" text-anchor="middle" font-size="12" font-weight="700">满绣纹样丝巾</text><text x="251" y="188" text-anchor="middle" font-size="14" font-weight="900" fill="#B91C1C">¥ 159</text>
+      <rect x="14" y="216" width="150" height="190" rx="10" fill="#FFF" filter="drop-shadow(0 3px 10px rgba(0,0,0,0.06))"/>
+      <rect x="28" y="230" width="122" height="120" rx="6" fill="#1B3A5C" opacity="0.08"/><text x="89" y="297" text-anchor="middle" font-size="42">📦</text>
+      <text x="89" y="348" text-anchor="middle" font-size="12" font-weight="700">八旗文化盲盒</text><text x="89" y="390" text-anchor="middle" font-size="14" font-weight="900" fill="#B91C1C">¥ 69</text>
+      <rect x="176" y="216" width="150" height="190" rx="10" fill="#FFF" filter="drop-shadow(0 3px 10px rgba(0,0,0,0.06))"/>
+      <rect x="190" y="230" width="122" height="120" rx="6" fill="#0F766E" opacity="0.08"/><text x="251" y="297" text-anchor="middle" font-size="42">📿</text>
+      <text x="251" y="348" text-anchor="middle" font-size="12" font-weight="700">岫玉国风手串</text><text x="251" y="390" text-anchor="middle" font-size="14" font-weight="900" fill="#B91C1C">¥ 199</text>
+    </svg>
+  </div>
+  <p class="body-text text-center fade-up d2 mt-8" style="font-size:12px;color:var(--text-light);">△ 辽宁文创好物 · 国潮消费新选择</p>
+</div>
+
+<!-- ===== P11: 互动投票 ===== -->
+<div class="page bg-red" data-i="10">
+  <div class="text-center fade-up"><span class="seal seal-gold">玖</span><h2 class="serif title-lg text-white mt-12">互动<span class="text-gold">投票</span></h2><div class="gold-line"></div><p class="text-white mt-4" style="opacity:0.7;font-size:14px;">你心中最能代表<strong>辽宁国潮</strong>的是？</p></div>
+  <div class="vote-wrap fade-up d1" style="max-width:320px;" id="voteWrap">
+    <div class="vote-opt" onclick="vote(0)"><div class="vote-bar" style="width:0%"></div><span class="v-icon">🏯</span><span class="v-text">沈阳故宫红墙黄瓦</span><span class="v-pct">0%</span></div>
+    <div class="vote-opt" onclick="vote(1)"><div class="vote-bar" style="width:0%"></div><span class="v-icon">🧵</span><span class="v-text">满族刺绣非遗技艺</span><span class="v-pct">0%</span></div>
+    <div class="vote-opt" onclick="vote(2)"><div class="vote-bar" style="width:0%"></div><span class="v-icon">🥩</span><span class="v-text">锅包肉+鸡架美食</span><span class="v-pct">0%</span></div>
+    <div class="vote-opt" onclick="vote(3)"><div class="vote-bar" style="width:0%"></div><span class="v-icon">🏭</span><span class="v-text">工业遗产硬核国潮</span><span class="v-pct">0%</span></div>
+    <div class="vote-opt" onclick="vote(4)"><div class="vote-bar" style="width:0%"></div><span class="v-icon">🌊</span><span class="v-text">大连滨海浪漫之都</span><span class="v-pct">0%</span></div>
+  </div>
+  <p class="text-white fade-up d3 mt-12 text-center" style="font-size:12px;opacity:0.5;" id="voteHint">👆 点击选项即可投票（每人限投1票）</p>
+</div>
+
+<!-- ===== P12: 封底 ===== -->
+<div class="page bg-ink" data-i="11">
+  <div class="text-center fade-up"><div style="font-size:70px;animation:pulse 2s ease-in-out infinite;">🏮</div></div>
+  <h2 class="serif title-xl text-gold text-center fade-up d1">山海有情<br>天辽地宁</h2>
+  <div class="gold-line fade-up d2"></div>
+  <p class="text-white text-center fade-up d3" style="opacity:0.5;font-size:14px;">辽宁国潮 · 传统与未来的诗意对话</p>
+  <p class="text-gold text-center fade-up d3" style="font-size:13px;">国潮设计大赛参赛作品</p>
+  <div class="text-center mt-20 fade-up d4">
+    <button class="btn btn-outline" onclick="goTo(1)">📋 返回目录</button>
+    <button class="btn btn-ghost" onclick="goTo(0)" style="margin-left:8px;">🏠 回到首页</button>
+  </div>
+</div>
+
+</div><!-- /pagesContainer -->
+
+<!-- Bottom Nav -->
+<div class="bottom-nav" id="bottomNav"></div>
+
+</div><!-- /app -->
+
+<script>
+// ===== GLOBAL STATE =====
+const TOTAL = 12;
+let currentPage = 0;
+let isAnimating = false;
+let touchStartY = 0;
+let musicOn = false;
+
+// ===== DOM refs =====
+const app = document.getElementById('app');
+const pages = document.querySelectorAll('.page');
+const pageNum = document.getElementById('pageNum');
+const musicBtn = document.getElementById('musicBtn');
+const bottomNav = document.getElementById('bottomNav');
+const loaderBar = document.getElementById('loaderBar');
+const loaderHint = document.getElementById('loaderHint');
+const loadingScreen = document.getElementById('loadingScreen');
+
+// ===== Build dots =====
+for(let i=0;i<TOTAL;i++){
+  const d = document.createElement('div');
+  d.className='dot'+(i===0?' active':'');
+  d.onclick=()=>goTo(i);
+  bottomNav.appendChild(d);
+}
+const dots = document.querySelectorAll('.bottom-nav .dot');
+
+// ===== PAGE SWITCHING =====
+function goTo(index){
+  if(isAnimating || index===currentPage || index<0 || index>=TOTAL) return;
+  isAnimating = true;
+  const dir = index > currentPage ? 1 : -1;
+
+  // Old page
+  pages[currentPage].classList.remove('current');
+  pages[currentPage].classList.add(dir===1?'above':'below');
+
+  // New page
+  pages[index].classList.remove('above','below','hidden');
+  pages[index].classList.add('current');
+
+  // Other pages
+  pages.forEach((p,i)=>{
+    if(i!==currentPage && i!==index){
+      if(dir===1 && i<index) p.classList.add('above');
+      else if(dir===-1 && i>index) p.classList.add('below');
+      else p.classList.add('hidden');
+    }
+  });
+
+  currentPage = index;
+  updateUI();
+
+  setTimeout(()=>{ isAnimating = false; }, 500);
+}
+
+function nextPage(){ goTo(currentPage+1); }
+function prevPage(){ goTo(currentPage-1); }
+
+function updateUI(){
+  pageNum.textContent = (currentPage+1)+'/'+TOTAL;
+  dots.forEach((d,i)=>d.classList.toggle('active',i===currentPage));
+}
+
+// ===== TOUCH HANDLING =====
+app.addEventListener('touchstart',(e)=>{
+  touchStartY = e.touches[0].clientY;
+},{passive:true});
+
+app.addEventListener('touchend',(e)=>{
+  const dy = touchStartY - e.changedTouches[0].clientY;
+  if(Math.abs(dy) > 40){
+    if(dy > 0) nextPage(); else prevPage();
+  }
+});
+
+// ===== KEYBOARD =====
+document.addEventListener('keydown',(e)=>{
+  if(e.key==='ArrowDown'||e.key==='PageDown'){e.preventDefault();nextPage();}
+  if(e.key==='ArrowUp'||e.key==='PageUp'){e.preventDefault();prevPage();}
+});
+
+// ===== MOUSE WHEEL (desktop preview) =====
+let wheelTimeout;
+app.addEventListener('wheel',(e)=>{
+  e.preventDefault();
+  clearTimeout(wheelTimeout);
+  wheelTimeout = setTimeout(()=>{
+    if(e.deltaY > 10) nextPage(); else if(e.deltaY < -10) prevPage();
+  },100);
+},{passive:false});
+
+// ===== MUSIC =====
+function toggleMusic(){
+  musicOn = !musicOn;
+  musicBtn.classList.toggle('on',musicOn);
+  musicBtn.textContent = musicOn ? '🎵' : '🔇';
+}
+
+// ===== VOTE =====
+let votes=[0,0,0,0,0], totalVotes=0, hasVoted=false;
+function vote(idx){
+  if(hasVoted) return;
+  hasVoted=true;
+  votes[idx]++; totalVotes++;
+  document.querySelectorAll('.vote-opt').forEach((opt,i)=>{
+    const pct = Math.round((votes[i]/totalVotes)*100);
+    opt.querySelector('.vote-bar').style.width=pct+'%';
+    opt.querySelector('.v-pct').textContent=pct+'%';
+    if(i===idx) opt.classList.add('picked');
+  });
+  document.getElementById('voteHint').textContent='✅ 投票成功！感谢你的参与';
+}
+
+// ===== LOADING =====
+let loadProgress = 0;
+const loadTimer = setInterval(()=>{
+  loadProgress += Math.random()*25+5;
+  if(loadProgress>=100){ loadProgress=100; clearInterval(loadTimer); }
+  loaderBar.style.width = loadProgress+'%';
+  loaderHint.textContent = loadProgress<100 ? '正在加载...'+Math.round(loadProgress)+'%' : '加载完成';
+  if(loadProgress>=100){
+    setTimeout(()=>{
+      loadingScreen.classList.add('hide');
+      setTimeout(()=>loadingScreen.remove(),500);
+    },400);
+  }
+},200);
+
+// Initialize all non-current pages
+pages.forEach((p,i)=>{
+  if(i>0) p.classList.add('below');
+});
+updateUI();
+</script>
+</body>
+</html>
